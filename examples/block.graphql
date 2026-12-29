@@ -1,0 +1,10 @@
+query Block100 {
+  byNumber: block(number: 100) { number hash eventsCount extrinsicsCount timestamp }
+  byHash: block(hash: "0x3ec38344acb2b9d265d9e78a15388fef559f94d28af36b0548f446fba6fb575c") {
+    number hash parentHash stateRoot extrinsicsRoot
+  }
+  transactions(fromBlock: 100, toBlock: 100, first: 10, section: "timestamp", method: "set") {
+    nodes { hash blockNumber index args success }
+    pageInfo { asOfBlock nextCursor }
+  }
+}

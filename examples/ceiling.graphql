@@ -1,0 +1,14 @@
+# 100 native events for an account and 61 block headers cost exactly 2500.
+query AtBudget($headers: Int! = 61) {
+  balanceEvents(first: 100, account: "tmfcx1qr0q6mcy33zau35pvz8qnt87z02mzmrp04ehd7n0d4m67rg8c4axwyt737x") {
+    nodes {
+      id blockNumber blockHash extrinsicHash extrinsicIndex eventIndex
+      kind fromAccount fromAddress toAccount toAddress amount asset timestamp
+    }
+    pageInfo { asOfBlock hasMore scanLimited nextCursor }
+  }
+  blocks(first: $headers) {
+    nodes { number hash }
+    pageInfo { nextCursor }
+  }
+}

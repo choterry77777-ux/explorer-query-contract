@@ -1,0 +1,47 @@
+$ node --version
+v22.24.0
+$ npm --version
+10.9.9
+$ postgres --version
+postgres (PostgreSQL) 16.16
+$ npm ci --ignore-scripts --no-audit --no-fund
+
+added 2 packages in 733ms
+$ npm run build
+
+> explorer-query-contract@1.0.0 build
+> node checks/schema.mjs
+
+PASS GraphQL.js 17.2.0 | valid SDL, 10 query roots, 6 bounded lists, 6 valid documents
+$ npm test
+
+> explorer-query-contract@1.0.0 test
+> node checks/review.mjs
+
+PASS GraphQL.js 17.2.0 | valid SDL, 10 query roots, 6 bounded lists, 6 valid documents
+  exchange: 572 / 2500
+  token: 1315 / 2500
+  portfolio: 774 / 2500
+  block: 377 / 2500
+  filtered: 1453 / 2500
+  ceiling: 2500 / 2500
+PASS Cost | 7 full-row certificates, exact boundary, aliases, repeated fragments and directives
+PASS v0 addresses | 6 upstream public vectors, both networks, encode + decode
+PASS Saved REST projections | block and transaction agree, 2 deposits reconcile, MFC20 page empty
+PASS Static rejection | missing page size, missing account, bad scalar selection, unknown field
+$ npm run test:pg
+
+> explorer-query-contract@1.0.0 test:pg
+> node checks/postgres.mjs
+
+postgres (PostgreSQL) 16.16 | disposable private Unix socket, no TCP
+PASS All 20 history shapes agree with independent fixture keys and hit flags
+PASS Planned 31 parameterized reads on an isolated SELECT-only role
+  Proposed indexes chosen under default costing: 10 / 12
+  Others on this fixture: gql_mfc_to, gql_asset_to
+  Distinct proposed paths with absent-account plans included: 12 / 12
+PASS 12 ordered access paths independently checked (planner preferences changed for these 12 checks only)
+PASS Point lookups, ordered key hydration, nulls, 78 digits, exact JSON text, zero vs absent holdings
+PASS Advance 2047 -> 2048 | self transfer once, no skipped lookahead, history stable, mutable revision changed
+PASS Sparse account + asset + kind | 256 + 44 distinct candidates, one match in the second window
+PASS Temporary cluster stopped and removed

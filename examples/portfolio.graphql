@@ -1,0 +1,15 @@
+# Two independently paginated mutable lists. Restart the affected traversal on STALE_CURSOR.
+query Portfolio(
+  $owner: AccountInput! = "tmfcx1qr0q6mcy33zau35pvz8qnt87z02mzmrp04ehd7n0d4m67rg8c4axwyt737x"
+  $holdings: Cursor
+  $catalogue: Cursor
+) {
+  assetBalances(account: $owner, first: 40, after: $holdings) {
+    nodes { assetId accountId accountAddress balance }
+    pageInfo { asOfBlock nextCursor }
+  }
+  assets(first: 40, after: $catalogue) {
+    nodes { assetId name symbol decimals supply destroyed }
+    pageInfo { asOfBlock nextCursor }
+  }
+}

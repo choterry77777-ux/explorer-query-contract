@@ -1,0 +1,20 @@
+{
+  "name": "explorer-query-contract",
+  "version": "1.0.0",
+  "description": "Stage 1 design and offline checks for an independent, read-only MFChain Explorer API",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "build": "node checks/schema.mjs",
+    "test": "node checks/review.mjs",
+    "test:pg": "node checks/postgres.mjs"
+  },
+  "devDependencies": {
+    "bech32": "2.0.0",
+    "graphql": "17.2.0"
+  }
+}

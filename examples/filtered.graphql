@@ -1,0 +1,22 @@
+# A sparse, combined search. Follow nextCursor even if nodes is empty.
+query Filtered(
+  $who: AccountInput! = "tmfcx1qr0q6mcy33zau35pvz8qnt87z02mzmrp04ehd7n0d4m67rg8c4axwyt737x"
+  $t: Cursor
+  $b: Cursor
+  $a: Cursor
+) {
+  transactions(first: 6, after: $t, signer: $who, section: "balances", method: "transferKeepAlive",
+    fromBlock: 0, toBlock: 289949) {
+    nodes { hash index }
+    pageInfo { ...Progress }
+  }
+  balanceEvents(first: 6, after: $b, account: $who, kind: "deposit", fromBlock: 0) {
+    nodes { eventIndex blockHash amount }
+    pageInfo { ...Progress }
+  }
+  assetEvents(first: 6, after: $a, assetId: 7, kind: "transfer", account: $who, fromBlock: 0) {
+    nodes { eventIndex assetId blockHash amount }
+    pageInfo { ...Progress }
+  }
+}
+fragment Progress on PageInfo { asOfBlock hasMore scanLimited nextCursor }

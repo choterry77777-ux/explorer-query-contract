@@ -1,0 +1,199 @@
+"""
+One network per deployment. Every field in one operation reads the same
+committed database snapshot. Only finalized history is exposed.
+"""
+type Query {
+  """Returns null if the index has not published a chain_state row."""
+  indexStatus: IndexStatus
+  """Exactly one non-null selector. A valid lookup can miss."""
+  block(number: Int, hash: Hash): Block
+  transaction(hash: Hash!): Transaction
+  asset(assetId: Int!): Asset
+
+  """Newest first. Range endpoints are inclusive."""
+  blocks(first: Int!, after: Cursor, fromBlock: Int, toBlock: Int): BlockPage!
+
+  """All specified filters are ANDed. Ordered by block then index, both descending."""
+  transactions(
+    first: Int!, after: Cursor, signer: AccountInput,
+    section: String, method: String, fromBlock: Int, toBlock: Int
+  ): TransactionPage!
+
+  """Native account activity, including either side of a transfer, counted once."""
+  balanceEvents(
+    first: Int!, after: Cursor, account: AccountInput,
+    kind: String, fromBlock: Int, toBlock: Int
+  ): BalanceEventPage!
+
+  """MFC20 activity. assetId, account and kind can be combined."""
+  assetEvents(
+    first: Int!, after: Cursor, assetId: Int, account: AccountInput,
+    kind: String, fromBlock: Int, toBlock: Int
+  ): AssetEventPage!
+
+  """Current catalogue including tombstones, in ascending asset ID order."""
+  assets(first: Int!, after: Cursor): AssetPage!
+
+  """Current indexed rows for one account, in ascending asset ID order."""
+  assetBalances(account: AccountInput!, first: Int!, after: Cursor): AssetBalancePage!
+}
+
+"""Lowercase 0x followed by exactly 64 hexadecimal digits."""
+scalar Hash
+"""A canonical AccountId32 hex string (0x and 64 lowercase hex digits)."""
+scalar AccountID
+"""Bech32m v0 in the deployment's canonical lowercase mfcx or tmfcx form."""
+scalar Address
+"""Input only. AccountID or Address. The deployment selects the network."""
+scalar AccountInput
+"""Signed decimal integer encoded as a JSON string. Up to 78 digits, no exponent."""
+scalar IntegerString
+"""A UTC RFC 3339 instant with milliseconds, suffixed Z."""
+scalar Instant
+"""A bounded UTF-8 JSON document carried as a string. No JSON number conversion."""
+scalar JSONText
+"""Opaque continuation token. Always resubmit the same filters."""
+scalar Cursor
+
+type IndexStatus {
+  genesisHash: Hash!
+  chainName: String!
+  finalizedNumber: Int!
+  finalizedHash: Hash
+  updatedAt: Instant!
+}
+
+type Block {
+  number: Int!
+  hash: Hash!
+  parentHash: Hash!
+  stateRoot: Hash!
+  extrinsicsRoot: Hash!
+  timestamp: Instant
+  extrinsicsCount: Int!
+  eventsCount: Int!
+  indexedAt: Instant!
+}
+
+type Transaction {
+  hash: Hash!
+  blockNumber: Int!
+  blockHash: Hash!
+  index: Int!
+  signer: AccountID
+  signerAddress: Address
+  nonce: IntegerString
+  section: String!
+  method: String!
+  args: JSONText!
+  success: Boolean!
+  error: String
+  fee: IntegerString
+  tip: IntegerString
+  timestamp: Instant
+}
+
+type BalanceEvent {
+  """Local index key, as text. Not a cross-index event identity."""
+  id: ID!
+  blockNumber: Int!
+  blockHash: Hash!
+  extrinsicHash: Hash
+  extrinsicIndex: Int
+  eventIndex: Int!
+  kind: String!
+  fromAccount: AccountID
+  fromAddress: Address
+  toAccount: AccountID
+  toAddress: Address
+  amount: IntegerString!
+  asset: String!
+  timestamp: Instant
+}
+
+type AssetEvent {
+  id: ID!
+  blockNumber: Int!
+  blockHash: Hash!
+  extrinsicHash: Hash
+  extrinsicIndex: Int
+  eventIndex: Int!
+  assetId: Int!
+  kind: String!
+  fromAccount: AccountID
+  fromAddress: Address
+  toAccount: AccountID
+  toAddress: Address
+  amount: IntegerString
+  details: JSONText
+  timestamp: Instant
+}
+
+type Asset {
+  assetId: Int!
+  name: String!
+  symbol: String!
+  decimals: Int!
+  owner: AccountID!
+  ownerAddress: Address!
+  admin: AccountID!
+  adminAddress: Address!
+  freezer: AccountID!
+  freezerAddress: Address!
+  supply: IntegerString!
+  minBalance: IntegerString!
+  isSufficient: Boolean!
+  destroyed: Boolean!
+  updatedBlock: Int!
+  website: String
+  xHandle: String
+  issuer: String
+}
+
+type AssetBalance {
+  assetId: Int!
+  accountId: AccountID!
+  accountAddress: Address!
+  balance: IntegerString!
+}
+
+type PageInfo {
+  """The sealed upper block on history pages or the current version's height."""
+  asOfBlock: Int!
+  """True if there are unexamined candidates. The next page may contain no matches."""
+  hasMore: Boolean!
+  """True only when a bounded filtering window ended before first matches were found."""
+  scanLimited: Boolean!
+  """Non-null exactly when hasMore is true. Use even on an empty filtered page."""
+  nextCursor: Cursor
+}
+
+type BlockPage {
+  nodes: [Block!]!
+  pageInfo: PageInfo!
+}
+
+type TransactionPage {
+  nodes: [Transaction!]!
+  pageInfo: PageInfo!
+}
+
+type BalanceEventPage {
+  nodes: [BalanceEvent!]!
+  pageInfo: PageInfo!
+}
+
+type AssetEventPage {
+  nodes: [AssetEvent!]!
+  pageInfo: PageInfo!
+}
+
+type AssetPage {
+  nodes: [Asset!]!
+  pageInfo: PageInfo!
+}
+
+type AssetBalancePage {
+  nodes: [AssetBalance!]!
+  pageInfo: PageInfo!
+}

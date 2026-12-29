@@ -1,0 +1,20 @@
+# Testnet 2. Public block 100 plus an address-codec test vector.
+# The two filters are independent. An empty activity page is valid.
+query Exchange(
+  $hash: Hash! = "0x651b32cd6ddee9e5c9806b130aee5ea8ee3ab07feb46bb698e5fb2e586242a9d"
+  $who: AccountInput! = "tmfcx1qr0q6mcy33zau35pvz8qnt87z02mzmrp04ehd7n0d4m67rg8c4axwyt737x"
+  $cursor: Cursor
+) {
+  indexStatus { genesisHash finalizedNumber finalizedHash updatedAt }
+  transaction(hash: $hash) {
+    hash blockNumber index section method signer signerAddress
+    success error fee tip timestamp
+  }
+  balanceEvents(account: $who, first: 25, after: $cursor) {
+    nodes {
+      id blockHash blockNumber eventIndex extrinsicHash kind
+      fromAddress toAddress amount asset timestamp
+    }
+    pageInfo { asOfBlock hasMore nextCursor scanLimited }
+  }
+}

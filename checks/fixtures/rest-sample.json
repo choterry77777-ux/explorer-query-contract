@@ -1,0 +1,161 @@
+{
+  "network": "Testnet 2",
+  "genesisHash": "0xfb9eb1e056d815df2090d33f049d1e823430eb7d700cc12eb6949acac470382a",
+  "captured": "2026-12-29 UTC",
+  "blockByNumber": {
+    "number": 100,
+    "hash": "0x3ec38344acb2b9d265d9e78a15388fef559f94d28af36b0548f446fba6fb575c",
+    "parentHash": "0x683c2c00e569ea20edc9858e560a93b105ef452d77a81d0f5d9452dab056c094",
+    "stateRoot": "0xcc1219330eecdfe99aff8cd3440ab9a27ce7547c0d4b5983ff48bbe2a0f3fe76",
+    "extrinsicsRoot": "0x3ab467a8a8ab1adc8f2db540d9af26da56328f7449e01c3ef8269dbf87622c3e",
+    "timestamp": "2026-12-09T07:33:04.846Z",
+    "extrinsicsCount": 1,
+    "eventsCount": 2,
+    "status": "finalized"
+  },
+  "txAtBlock": {
+    "hash": "0x651b32cd6ddee9e5c9806b130aee5ea8ee3ab07feb46bb698e5fb2e586242a9d",
+    "blockNumber": 100,
+    "blockHash": "0x3ec38344acb2b9d265d9e78a15388fef559f94d28af36b0548f446fba6fb575c",
+    "index": 0,
+    "signer": null,
+    "signerAddress": null,
+    "nonce": null,
+    "section": "timestamp",
+    "method": "set",
+    "args": {
+      "now": "1,796,801,584,846"
+    },
+    "success": true,
+    "error": null,
+    "fee": null,
+    "tip": null,
+    "timestamp": "2026-12-09T07:33:04.846Z"
+  },
+  "txByHash": {
+    "hash": "0x651b32cd6ddee9e5c9806b130aee5ea8ee3ab07feb46bb698e5fb2e586242a9d",
+    "blockNumber": 100,
+    "blockHash": "0x3ec38344acb2b9d265d9e78a15388fef559f94d28af36b0548f446fba6fb575c",
+    "index": 0,
+    "signer": null,
+    "signerAddress": null,
+    "nonce": null,
+    "section": "timestamp",
+    "method": "set",
+    "args": {
+      "now": "1,796,801,584,846"
+    },
+    "success": true,
+    "error": null,
+    "fee": null,
+    "tip": null,
+    "timestamp": "2026-12-09T07:33:04.846Z"
+  },
+  "blockWithDeposits": {
+    "number": 289949,
+    "hash": "0xea63a25b40d0d12ac665e0d09bf87e23aa3422ac1afa249e68b1e63c3c3550f2",
+    "parentHash": "0x7351733b443f6506b508e08f284b426b811797b02750514dc411248f4b20bf73",
+    "stateRoot": "0xe9902a84eb0c916af87c254affaa0c1c2a375c42a3a26069f23c04a423b4e582",
+    "extrinsicsRoot": "0xf2a841790a4ab04ad0cddbc35558f92c29b61c0dd60a061231ee710a7f3427ca",
+    "timestamp": "2026-12-29T22:22:39.618Z",
+    "extrinsicsCount": 1,
+    "eventsCount": 8,
+    "status": "finalized"
+  },
+  "eventsAtBlock": [
+    {
+      "id": "1260764",
+      "blockNumber": 289949,
+      "blockHash": "0xea63a25b40d0d12ac665e0d09bf87e23aa3422ac1afa249e68b1e63c3c3550f2",
+      "extrinsicHash": null,
+      "extrinsicIndex": null,
+      "kind": "deposit",
+      "amount": "856164383561",
+      "asset": "MFC",
+      "timestamp": "2026-12-29T22:22:39.618Z"
+    },
+    {
+      "id": "1260765",
+      "blockNumber": 289949,
+      "blockHash": "0xea63a25b40d0d12ac665e0d09bf87e23aa3422ac1afa249e68b1e63c3c3550f2",
+      "extrinsicHash": null,
+      "extrinsicIndex": null,
+      "kind": "deposit",
+      "amount": "380517503806",
+      "asset": "MFC",
+      "timestamp": "2026-12-29T22:22:39.618Z"
+    }
+  ],
+  "eventsOnActivity": [
+    {
+      "id": "1260765",
+      "blockNumber": 289949,
+      "blockHash": "0xea63a25b40d0d12ac665e0d09bf87e23aa3422ac1afa249e68b1e63c3c3550f2",
+      "extrinsicHash": null,
+      "extrinsicIndex": null,
+      "kind": "deposit",
+      "amount": "380517503806",
+      "asset": "MFC",
+      "timestamp": "2026-12-29T22:22:39.618Z"
+    },
+    {
+      "id": "1260764",
+      "blockNumber": 289949,
+      "blockHash": "0xea63a25b40d0d12ac665e0d09bf87e23aa3422ac1afa249e68b1e63c3c3550f2",
+      "extrinsicHash": null,
+      "extrinsicIndex": null,
+      "kind": "deposit",
+      "amount": "856164383561",
+      "asset": "MFC",
+      "timestamp": "2026-12-29T22:22:39.618Z"
+    }
+  ],
+  "assetCountOnPage": 0,
+  "accountAssetSupport": true,
+  "truncation": {
+    "block100": true,
+    "block289949": true
+  },
+  "snapshots": [
+    {
+      "finalizedNumber": 289948,
+      "finalizedHash": "0x7351733b443f6506b508e08f284b426b811797b02750514dc411248f4b20bf73",
+      "updatedAt": "2026-12-29T22:22:50.602Z"
+    },
+    {
+      "finalizedNumber": 290110,
+      "finalizedHash": "0xc8b9ff0c820584902ef512793f4c90af316e7e6084c7d7b7c71d4043696c2794",
+      "updatedAt": "2026-12-29T22:38:54.579Z"
+    }
+  ],
+  "equalJsonObservations": {
+    "block100": {
+      "url": "https://mf.life/api/explorer/blocks/100",
+      "readsUTC": [
+        "2026-12-29 22:22:56 UTC",
+        "2026-12-29 22:38:58 UTC"
+      ]
+    },
+    "transaction": {
+      "url": "https://mf.life/api/explorer/transactions/0x651b32cd6ddee9e5c9806b130aee5ea8ee3ab07feb46bb698e5fb2e586242a9d",
+      "readsUTC": [
+        "2026-12-29 22:23:28 UTC",
+        "2026-12-29 22:39:00 UTC"
+      ]
+    },
+    "block289949": {
+      "url": "https://mf.life/api/explorer/blocks/289949",
+      "readsUTC": [
+        "2026-12-29 22:23:30 UTC",
+        "2026-12-29 22:39:02 UTC"
+      ]
+    },
+    "catalogue": {
+      "url": "https://mf.life/api/explorer/assets?limit=3",
+      "readsUTC": [
+        "2026-12-29 22:23:02 UTC",
+        "2026-12-29 22:39:05 UTC"
+      ]
+    }
+  }
+}

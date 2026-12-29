@@ -1,0 +1,15 @@
+# Use an asset ID that exists on the target index. This example uses the test fixture.
+query TokenActivity($id: Int! = 7, $after: Cursor) {
+  indexStatus { genesisHash finalizedNumber updatedAt }
+  asset(assetId: $id) {
+    assetId name symbol decimals supply minBalance ownerAddress
+    destroyed updatedBlock
+  }
+  assetEvents(assetId: $id, first: 30, after: $after) {
+    nodes {
+      assetId blockHash blockNumber eventIndex extrinsicHash
+      kind fromAddress toAddress amount details timestamp
+    }
+    pageInfo { asOfBlock hasMore nextCursor scanLimited }
+  }
+}
