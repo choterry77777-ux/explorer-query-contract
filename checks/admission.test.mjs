@@ -287,6 +287,63 @@ test('Cache expiration, LRU promotion, byte limits and isolation from caller mut
   assert.equal(large.size, 0)
 })
 
+test('Argument work is charged once per pair in a root, including aliases and fragments', () => {
+  const hash = '0x' + 'a'.repeat(64)
+  const row = (fields) => parse('{transaction(hash:"' + hash + '"){' + fields + '}}').cost
+  for (const field of ['args', 'argsTooLarge']) {
+    assert.equal(row(field), 44)
+    assert.equal(row('x:' + field + ' y:' + field), 68)
+  }
+  assert.equal(row('args argsTooLarge'), 45)
+  assert.equal(row('a:argsTooLarge b:args'), 45)
+  assert.equal(row('argsTooLarge args argsTooLarge'), 69)
+  assert.equal(row('args @skip(if:true) argsTooLarge'), 45)
+  assert.equal(row('args argsTooLarge args argsTooLarge'), 70)
+  const page = (n) => '{ transactions(first:' + n + '){ nodes{argsTooLarge} } }'
+  assert.equal(parse(page(95)).cost, 2492)
+  testDoc(page(96), 'COST_LIMIT', 2500, 2518)
+  assert.equal(
+    parse(`{transactions(first:2){x:nodes{...A} y:nodes{args}}}
+    fragment A on Transaction{flag:argsTooLarge}`).cost,
+    77,
+  )
+  const field = 'transaction(hash:"' + hash + '")'
+  for (const alias of ['', 'b:']) {
+    assert.equal(parse('{' + field + '{args} ' + alias + field + '{argsTooLarge}}').cost, 88)
+  }
+})
+
+test('IPv6 buckets share a /64 without widening the trusted-proxy boundary', () => {
+  const client = (remoteAddress, forwarded, proxy) =>
+    clientIP(
+      {
+        socket: { remoteAddress },
+        headersDistinct: { 'x-forwarded-for': [forwarded] },
+      },
+      proxy,
+    )
+  const proxy = '2001:db8:1:2::1'
+  const neighbor = '2001:db8:1:2::2'
+  const peer = '2001:db8:76::9'
+  assert.equal(client(neighbor, peer, proxy), neighbor)
+  assert.equal(client('2001:0db8:1:2:0:0:0:1', peer, proxy), peer)
+  const gate = new RateGate(() => 0)
+  const active = ['2001:db8:76::1', '2001:db8:76:0:aaaa::', '2001:db8:76::ffff:1234', peer].map((ip) =>
+    gate.enter(client(proxy, ip, proxy)),
+  )
+  error(() => gate.enter(client('2001:0db8:0076:0000:0:0:0:5')), 'RATE_LIMIT', 4)
+  gate.enter(client('2001:db8:76:1::1'))()
+  active.forEach((done) => done())
+  for (let i = 0; i < 10; i++) {
+    gate.enter(client('::' + i))()
+    gate.enter(client('::ffff:192.0.2.1'))()
+  }
+  error(() => gate.enter(client('::abcd:1234')), 'RATE_LIMIT', 10)
+  error(() => gate.enter(client('192.0.2.1')), 'RATE_LIMIT', 10)
+  gate.enter(client('192.0.2.2'))()
+  gate.enter(client('0:0:0:1::'))()
+})
+
 test('Rolling IP budgets include burst, concurrent, normalized peer and trusted proxy boundaries', () => {
   const req = {
     socket: { remoteAddress: '::ffff:127.0.0.1' },

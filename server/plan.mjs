@@ -86,6 +86,9 @@ function lookup(config, entry, args) {
 
 function planFields(config, fields, vars) {
   const reads = new Map()
+  // Each syntactic root gets its own cost account, even if execution merges
+  // it with another root. Each args occurrence covers at most one flag.
+  let unmatched = 0
   let cost = 0
   function add(weight, count = 1) {
     ensure(
@@ -114,6 +117,7 @@ function planFields(config, fields, vars) {
         add(1)
         continue
       }
+      unmatched = 0
       const item = lookup(config, f, getArgumentValues(def, node, vars))
       add(item.price)
       f.plan = item
@@ -127,7 +131,14 @@ function planFields(config, fields, vars) {
 
     const item = (f.plan = parent.plan)
     const rowLeaf = parent.key === 'nodes'
-    const w = typename ? 1 : key === 'error' ? 8 : (weights[f.type.name] ?? 1)
+    let w = typename ? 1 : key === 'error' ? 8 : (weights[f.type.name] ?? 1)
+    if (key === 'args' || key === 'argsTooLarge') {
+      // Match the two projections in either order. The first pays for
+      // the document read and the second pays one unit for the extra leaf.
+      const delta = key === 'args' ? 1 : -1
+      w = unmatched * delta < 0 ? 1 : weights.JSONText
+      unmatched += delta
+    }
     add(w, rowLeaf ? item.args.first : 1)
     if (active && !typename && (!item.list || rowLeaf)) item.fields.add(key)
     if (active && depth === 2 && key === 'nodes') item.wantNodes = true

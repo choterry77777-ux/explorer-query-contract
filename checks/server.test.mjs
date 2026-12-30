@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import pg from 'pg'
+import { once } from 'node:events'
+import { httpService } from '../server/http.mjs'
 import { configure } from '../server/config.mjs'
 import { address, networks } from '../server/network.mjs'
 import { database } from '../server/database.mjs'
@@ -469,6 +471,58 @@ test('GraphQL through node-postgres against a disposable PostgreSQL 16 index', a
         await admin('ROLLBACK')
       }
       assert.equal((await query('{asset(assetId:7){issuer}}')).asset.issuer, 'Issuer')
+    },
+  )
+
+  await t.test(
+    'A real 500 ms statement timeout is logged safely and the next HTTP request works',
+    async () => {
+      // Only in this disposable cluster. Delay the existing reader SELECT via a
+      // temporary policy, without changing production SQL or mocking the driver.
+      const single = database({ ...config, poolSize: 1 })
+      const logs = []
+      const service = httpService(config, single, (line) => logs.push(JSON.parse(line)))
+      const request = async () => {
+        const res = await fetch('http://127.0.0.1:' + service.address().port + '/graphql', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ query: '{indexStatus{chainName}}' }),
+          signal: AbortSignal.timeout(4000),
+        })
+        return { id: res.headers.get('x-request-id'), status: res.status, body: await res.json() }
+      }
+      try {
+        await single.ready()
+        service.listen(0, '127.0.0.1')
+        await once(service, 'listening')
+        await admin(`CREATE POLICY test_delay ON explorer.chain_state FOR SELECT TO explorer_reader
+        USING ((SELECT 1 FROM pg_catalog.pg_sleep(1.5)) = 1)`)
+        try {
+          await admin('ALTER TABLE explorer.chain_state ENABLE ROW LEVEL SECURITY')
+          const failed = await request()
+          assert.equal(failed.status, 504)
+          assert.match(failed.id, /^[0-9a-f-]{36}$/)
+          assert.deepEqual(failed.body.errors[0].extensions, {
+            code: 'TIMEOUT',
+            bound: 'statementMs',
+            limit: 500,
+            requestId: failed.id,
+          })
+          assert.doesNotMatch(JSON.stringify(failed.body), /sqlstate|57014|pg_sleep|chain_state/i)
+          assert.deepEqual(logs, [{ requestId: failed.id, code: 'TIMEOUT', sqlState: '57014' }])
+        } finally {
+          await admin('ALTER TABLE explorer.chain_state DISABLE ROW LEVEL SECURITY')
+          await admin('DROP POLICY test_delay ON explorer.chain_state')
+        }
+        const ok = await request()
+        assert.equal(ok.status, 200)
+        assert.equal(typeof ok.body.data.indexStatus.chainName, 'string')
+        assert.equal(logs.length, 1)
+        assert.notEqual(ok.id, logs[0].requestId)
+      } finally {
+        if (service.listening) await new Promise((done) => service.close(done))
+        await single.close()
+      }
     },
   )
 

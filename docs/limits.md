@@ -9,7 +9,7 @@ For each operation the server puts a hard limit on selected work, even if the in
 The code in [http](../server/http.mjs), [document](../server/document.mjs) and [plan](../server/plan.mjs) enforces these limits. The server reserves the IP slot before reading the body. It checks literal page sizes, depth and field counts during the bounded pre-pass, and checks effective arguments after standard validation. Each refusal identifies the first failing gate. Cache hits take the same path.
 
 1. Accept one uncompressed UTF-8 JSON object in a POST, with `query`, optional `operationName` and optional `variables`. Refuse arrays, duplicate JSON keys, unsupported keys, non-object variables, additional operations and batching. Stream a maximum of 32 KiB of body and 8 KiB of headers even without a content length. Limit raw JSON nesting to 12, query text to 16 KiB and transport body read time to 5 seconds. Give headers 3 seconds. Use a single request per TCP connection and at most 128 open connections. Operation names may be omitted or null. Supply variables as an object containing only declared scalar variables.
-2. Apply an IP budget of 60 operations per rolling minute, burst 10 and four in flight. Enforce both local and global concurrency bounds. A token bucket refills at one per second. There are at most 24 active requests and 4,096 peer records per process. Use the socket peer unless a configured trusted reverse proxy supplies the client IP. Keep HTTP work off the database queue.
+2. Apply a budget per IPv4 address or IPv6 /64 prefix of 60 operations per rolling minute, burst 10 and four in flight. Enforce both local and global concurrency bounds. A token bucket refills at one per second. There are at most 24 active requests and 4,096 peer records per process. Use the socket peer unless a configured trusted reverse proxy supplies the client IP. Compare the proxy's entire address before grouping clients. IPv4-mapped IPv6 addresses use the corresponding IPv4 bucket. A /64 shares all three limits and occupies one record. Keep HTTP work off the database queue.
 3. Lex with a 1,024-token budget and cap lexical delimiter nesting at 24 before recursive parsing. Count GraphQL tokens, excluding comments and text inside string values from delimiter counting. Bound the parse with `maxTokens` too. Allow one query, 16 fragment definitions, 32 variables, 16 aliases and 160 syntax selections. Reject mutations, subscriptions, incremental delivery and executable directives other than standard `@skip` and `@include`.
 4. Check fragment references and cycles across all definitions. Bound spread nesting at 12. Walk reachable selections with a counter and an explicit stack. Stop before expanding a 161st selection, including spreads and inline fragments. Count every use even if a fragment was already visited elsewhere. Avoid building a copied expansion tree. Refuse `__schema` and `__type` anywhere on the public endpoint. Allow `__typename` as a charged leaf. Publish the SDL separately.
 5. Apply standard GraphQL validation, including field merging, type and fragment validity, with a maximum of ten reported errors. Use one operation with matching name if supplied. Coerce variables and defaults, then field arguments. Enforce [domain limits](contract.md), mandatory page sizes, filter and cursor binding, even on conditionally skipped selections. No user-controlled arrays of keys are accepted.
@@ -23,11 +23,14 @@ Compute W for every selected leaf according to this complete table. A field’s 
 
 | Leaf | W |
 | --- | ---: |
-| `JSONText` (`args` or `details`) | 24 |
+| `Transaction.args` and `Transaction.argsTooLarge` | 24 alone, 25 for one of each |
+| Other `JSONText` (`details`) | 24 |
 | `Transaction.error` | 8 |
 | `Address` or `Cursor` | 3 |
 | `IntegerString` | 2 |
 | All others, including `__typename` | 1 |
+
+A transaction must account for the JSON document even to report its size flag. Count all expanded occurrences in one root, including aliases, fragments and skipped fields. With A argument fields (`args`) and T flags (`argsTooLarge`), charge `24 × max(A, T) + min(A, T)` per row for the pair of projections. For example, one of each costs 25, two flags alone cost 48 and two flags plus one argument field cost 49. Duplicate roots have separate budgets even when their response names match. A page with only `nodes { argsTooLarge }` costs 2,492 units for 95 rows and 2,518 for 96 rows.
 
 A root `__typename` costs one. Each point lookup, including `indexStatus`, costs 20 plus the sum of its selected leaf weights. A page costs
 

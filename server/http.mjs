@@ -69,9 +69,20 @@ function write(res, id, status, payload, extra = {}) {
   })
   res.end(payload)
 }
-const errorBody = (error, id) => Buffer.from(JSON.stringify(error.result(id)))
+const stderr = (line) => console.error(line)
 
-export function httpService(config, db) {
+export function httpService(config, db, log = stderr) {
+  function errorBody(error, requestId) {
+    const record = { requestId, code: error.code }
+    if (typeof error.sqlState === 'string' && /^[0-9A-Z]{5}$/.test(error.sqlState))
+      record.sqlState = error.sqlState
+    try {
+      log(JSON.stringify(record))
+    } catch {
+      // A failed logging sink must not change the response or expose its data.
+    }
+    return Buffer.from(JSON.stringify(error.result(requestId)))
+  }
   const gate = new RateGate(),
     cache = new ReadCache(config.cacheBytes)
   async function handle(req, res) {
@@ -148,7 +159,9 @@ export function httpService(config, db) {
         status +
         ' ' +
         STATUS_CODES[status] +
-        '\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: ' +
+        '\r\nConnection: close\r\nX-Request-ID: ' +
+        id +
+        '\r\nContent-Type: application/json\r\nContent-Length: ' +
         bytes.length +
         '\r\n\r\n' +
         bytes,

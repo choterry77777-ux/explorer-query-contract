@@ -38,12 +38,18 @@ function price(source, bindings = {}) {
       return fields(n.kind === 'InlineFragment' ? n.selectionSet : fragments[n.name.value])
     })
   }
+  let argsCount, flagCount
   function visit(type, n, d) {
     count++
     depth = Math.max(depth, d)
     const key = n.name.value
     if (key === '__typename') return 1
     const f = type.getFields()[key]
+    if (key === 'args') argsCount++
+    if (key === 'argsTooLarge') {
+      flagCount++
+      return 24
+    }
     if (!n.selectionSet) return leaf(f)
     const target = getNamedType(f.type)
     const children = fields(n.selectionSet)
@@ -68,7 +74,14 @@ function price(source, bindings = {}) {
   }
   const roots = fields(op.selectionSet)
   assert.ok(roots.length <= 4)
-  const sum = roots.reduce((acc, c) => acc + visit(root, c, 1), 0)
+  let sum = 0
+  for (const c of roots) {
+    argsCount = flagCount = 0
+    const subtotal = visit(root, c, 1)
+    const first = c.arguments?.find((arg) => arg.name.value === 'first')
+    const rows = first ? valueFromASTUntyped(first.value, vars) : 1
+    sum += subtotal - 23 * Math.min(argsCount, flagCount) * rows
+  }
   assert.ok(count <= 80 && depth <= 3)
   return sum
 }
@@ -127,6 +140,8 @@ assert.equal(
   price('{ a:indexStatus { ...S } b:indexStatus { ...S } } fragment S on IndexStatus {chainName}'),
   42,
 )
+assert.equal(price('{transactions(first:95){nodes{argsTooLarge}}}'), 2492)
+assert.equal(price('{transactions(first:2){nodes{argsTooLarge args}}}'), 76)
 assert.equal(price('{ blocks(first:2){ x:nodes{hash} y:nodes{number} } }'), 31)
 assert.equal(price('{m:asset(assetId:1){name @include(if:false) name}}'), 22)
 console.log(

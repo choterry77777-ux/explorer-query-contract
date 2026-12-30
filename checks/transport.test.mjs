@@ -24,8 +24,8 @@ function check(result, status, code) {
   assert.match(result.json.errors[0].extensions.requestId, /^[0-9a-f-]{36}$/)
 }
 
-async function withServer(t, db, settings = config) {
-  const server = httpService(settings, db)
+async function withServer(t, db, settings = config, log = () => {}) {
+  const server = httpService(settings, db, log)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => new Promise((done) => server.close(done)))
@@ -115,6 +115,30 @@ test('Rejected requests never check out a client, including invalid page limits 
   check(over, 400, 'COST_LIMIT')
   assert.equal(over.json.errors[0].extensions.observed, 2504)
   assert.equal(n, 0)
+})
+
+test('Failure log contains only the generated request ID and public code for non-SQL errors', async (t) => {
+  const lines = []
+  const { post } = await withServer(
+    t,
+    {
+      async snapshot() {
+        throw Object.assign(Error('internal sample'), { code: 'VALUE', sqlState: 'LEAK1' })
+      },
+    },
+    config,
+    (line) => lines.push(JSON.parse(line)),
+  )
+  for (const [query, status, code] of [
+    ['{ secretLabel:indexStatus{chainName} }', 503, 'UNAVAILABLE'],
+    ['{ secretLabel:unknown }', 400, 'INVALID_QUERY'],
+  ]) {
+    const result = await post({ query }, { headers: { 'x-request-id': 'private-header' } })
+    check(result, status, code)
+    const requestId = result.json.errors[0].extensions.requestId
+    assert.equal(result.headers['x-request-id'], requestId)
+    assert.deepEqual(lines.splice(0), [{ requestId, code }])
+  }
 })
 
 test('Public errors discard database text and partial results, and a later request still works', async (t) => {

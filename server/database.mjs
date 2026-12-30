@@ -18,6 +18,20 @@ const indexes = Array.from(indexSource.matchAll(/^CREATE INDEX (gql_[a-z_]+) ON 
 ensure(indexes.length === 12)
 const timeout = () => reject('TIMEOUT', 2000, undefined, 504, 'operationMs')
 
+// Preserve only a genuine PostgreSQL SQLSTATE. Never pass the driver error
+// (which may carry a query or a value) across the database boundary.
+function fail(error, ...args) {
+  const refusal = new Refusal(...args)
+  if (
+    error instanceof pg.DatabaseError &&
+    typeof error.code === 'string' &&
+    /^[0-9A-Z]{5}$/.test(error.code)
+  ) {
+    refusal.sqlState = error.code
+  }
+  throw refusal
+}
+
 export function database(config) {
   const pool = new pg.Pool({
     ...config.postgres,
@@ -44,7 +58,7 @@ export function database(config) {
       ) {
         reject('TIMEOUT', 200, undefined, 504, 'checkoutMs')
       }
-      reject('UNAVAILABLE', undefined, undefined, 503)
+      fail(e, 'UNAVAILABLE', undefined, undefined, 503)
     }
   }
 
@@ -88,11 +102,12 @@ export function database(config) {
     } catch (e) {
       discard()
       if (e instanceof Refusal) throw e
-      if (signal.aborted || performance.now() >= deadline) timeout()
-      if (e?.code === '55P03') reject('TIMEOUT', 100, undefined, 504, 'lockMs')
+      if (signal.aborted || performance.now() >= deadline)
+        fail(e, 'TIMEOUT', 2000, undefined, 504, 'operationMs')
+      if (e?.code === '55P03') fail(e, 'TIMEOUT', 100, undefined, 504, 'lockMs')
       if (e?.code === '57014' || e?.message === 'Query read timeout')
-        reject('TIMEOUT', 500, undefined, 504, 'statementMs')
-      reject('UNAVAILABLE', undefined, undefined, 503)
+        fail(e, 'TIMEOUT', 500, undefined, 504, 'statementMs')
+      fail(e, 'UNAVAILABLE', undefined, undefined, 503)
     }
   }
 

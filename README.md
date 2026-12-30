@@ -67,7 +67,7 @@ npm run verify:rest
 
 The build checks the SDL, examples and ESM modules and compiles the typed query bank. There is no transpilation step. The tests run offline on disposable fixtures after installation. Only the last verification command contacts the public REST API. It starts a fresh server and compares HTTP results against the captured records. Use one sample run at a time. See [request budget](docs/rest.md#optional-sample-expansion-and-request-budget) before sharing an origin with other clients.
 
-Synthetic tests cover positive MFC20 records, all 20 history filter shapes, a state advance between reads, self-transfers, exact byte limits, and a reader with no writes. The public asset sample was empty. Production deployment and the large-scale Stage 3 measurements remain outside this release.
+Synthetic tests cover positive MFC20 records, all 20 history filter shapes, a state advance between reads, self-transfers, exact byte limits, and a reader with no writes. The [review follow-up](logs/stage2-review.txt) also checks IPv6 /64 accounting, paired argument costs, error-log redaction and recovery after a real 500 ms PostgreSQL statement timeout. See the [account filter distinction](docs/contract.md) when comparing MFC20 activity with REST. The public asset sample was empty. Production deployment and the large-scale Stage 3 measurements remain outside this release.
 
 ## Provenance
 
