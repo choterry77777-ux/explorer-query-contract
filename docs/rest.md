@@ -1,6 +1,8 @@
 # Small comparison fixture
 
-This is a recipe and a [saved projection](../checks/fixtures/rest-sample.json) for review. The database seed in this repository is separately labelled synthetic. A production importer belongs to the next milestone. None of the offline checks contacts a node, a block explorer or a third-party account.
+Run `npm run verify:rest` after dependency installation for a fresh end-to-end comparison. Use `npm run demo:sample` to keep the same kind of disposable server running. These commands use the public [capture script](../scripts/capture.mjs), [transactional loader](../scripts/load.mjs) and [HTTP comparison](../scripts/compare.mjs). The separate [saved projection](../checks/fixtures/rest-sample.json) anchors offline checks. The loader is scoped to a disposable sample. It cannot synchronize a production index.
+
+The script checks both finalized headers, both timestamp calls and a second representation of the block-100 transaction. It imports the two deposits, compares the GraphQL account filters in both encodings, and prints the two status observations, local ordinals, truncation flags and request count. The catalogue read records visible IDs and pagination flags. MFC20 writes are confined to synthetic tests. The sample refuses a mismatched source, a changed anchor or a nonempty destination. A failed insert rolls back the entire load.
 
 ## A reproducible core
 
@@ -33,10 +35,10 @@ The six core reads suffice to exercise a public transaction and deposits. For ad
 
 When a community asset exists, take one ID from the catalogue, call `assets/{id}?limit=3` and match events to holders through their exact hex IDs. Take at most three additional block details to hydrate references. Include only matched and documented rows. If the catalogue is empty, record the missing positive case and stop asset expansion. During the capture the account-assets route returned `supported: true` and the three-item catalogue returned zero assets. The offline SQL fixture supplies separate synthetic asset metadata, zero holdings, a missing holding and a nullable event amount.
 
-Use one shared queue, one request in flight, at least one second between starts, a rolling limit of 60 attempts per 60 seconds and a hard stop at 24 attempts including any retries. The published ceiling is 180 requests per minute. The above sequence needs at most 15 successful calls. Share the budget with any other clients on the same origin or wait. Honor `Retry-After` on 429. Back off on transient errors, stop on a repeated cursor or mismatched response, and never follow a host from response data. A partial import must not replace a working fixture.
+Use one shared queue, one request in flight, at least one second between starts, a rolling limit of 60 attempts per 60 seconds and a hard stop at 24 attempts including any retries. The published ceiling is 180 requests per minute. The implemented core uses six calls and permits at most three attempts per path, including its initial GET. The optional expanded recipe needs at most 15 successful calls. Share the budget with any other clients on the same origin or wait. On 429 the script stops. Honor `Retry-After` before any new run. Back off on transient errors, stop on a repeated cursor or mismatched response, and never follow a host from response data. A partial import must not replace a working fixture.
 
 ## What was observed
 
 On 29 December 2026 UTC, the indexed heights before two sets of checks were **289948** and **290110**, a difference of **162 blocks**. The decoded JSON matched between reads of block 100, its transaction by hash, block 289949 and the first three-item asset page. The first observation of height 289948 preceded the publication of 289949. The initial activity response and block 289949 were read after it became available. For a fresh run, wait for both anchors before starting.
 
-The committed checks compare the retained fields across the two REST shapes offline. The comparison of the two live reads is an observation at the recorded times. No test here claims a deployed GraphQL response, a positive live MFC20 match, or an exhaustive chain comparison.
+The committed checks compare the retained fields across the two REST shapes offline. The comparison of the two live reads is an observation at the recorded times. The [fresh live check](../logs/stage2-rest.txt) compares a local GraphQL process with the public Testnet 2 data. Positive MFC20 coverage uses independent synthetic rows. No public GraphQL endpoint or exhaustive chain comparison is claimed.

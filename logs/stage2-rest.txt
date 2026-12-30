@@ -1,0 +1,55 @@
+$ npm run verify:rest
+
+> explorer-query-contract@2.0.0 verify:rest
+> node scripts/demo.mjs --verify --sample
+
+Fetching a sparse public Testnet 2 sample at most once per second.
+{
+  "start": {
+    "chain": "MFCoin 2.0 Testnet 2",
+    "genesisHash": "0xfb9eb1e056d815df2090d33f049d1e823430eb7d700cc12eb6949acac470382a",
+    "finalizedNumber": 290995,
+    "finalizedHash": "0xe32afdefcc0224b2de2e161f8793c45d6cd17b6d00a77e67ff971dc28902cb4a",
+    "updatedAt": "2026-12-30T00:08:20.714Z"
+  },
+  "end": {
+    "chain": "MFCoin 2.0 Testnet 2",
+    "genesisHash": "0xfb9eb1e056d815df2090d33f049d1e823430eb7d700cc12eb6949acac470382a",
+    "finalizedNumber": 290996,
+    "finalizedHash": "0x709f73e286a0f88fd0a59494a74bc51e9b8869500b7ad3e968da5990b94e75c6",
+    "updatedAt": "2026-12-30T00:08:23.244Z"
+  },
+  "anchors": [
+    100,
+    289949
+  ],
+  "truncated": [
+    100,
+    289949
+  ],
+  "fixtureOnly": [
+    "indexedAt",
+    "local status update time",
+    "sparse high watermark"
+  ],
+  "assignedEventOrdinals": [
+    [
+      "1260764",
+      0
+    ],
+    [
+      "1260765",
+      1
+    ]
+  ],
+  "catalogueObserved": [],
+  "assetRowsImported": 0,
+  "catalogueHasOlder": false,
+  "catalogueHasNewer": false,
+  "requests": 6,
+  "capturedAt": "2026-12-30T00:08:28.005Z"
+}
+Disposable PostgreSQL 16 on a private socket. The server uses only the SELECT role.
+PASS Both number/hash pairs, both timestamp.set calls by hash and range, JSON strings and nulls
+PASS Sparse status, two deposits by cursor, account hex and address, total 1236681887367 base units
+Temporary cluster stopped and removed.

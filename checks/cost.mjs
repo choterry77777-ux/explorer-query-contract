@@ -111,7 +111,7 @@ function page(k, n, filters = '') {
 }
 const certificates = [
   ['blocks', '', 100, 1129],
-  ['transactions', '', 47, 2473],
+  ['transactions', '', 46, 2467],
   ['balanceEvents', acct, 100, 2230],
   ['assetEvents', acct, 53, 2468],
   ['assetEvents', acct + ' assetId:7 kind:"transfer"', 44, 2478],

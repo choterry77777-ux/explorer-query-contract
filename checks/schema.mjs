@@ -19,6 +19,9 @@ assert.equal(version, '17.2.0')
 assert.equal(process.versions.node.split('.')[0], '22', 'Use Node 22')
 assert.equal(schema.getMutationType() ?? null, null)
 assert.equal(schema.getSubscriptionType() ?? null, null)
+const txFields = schema.getType('Transaction').getFields()
+assert.equal(String(txFields.args.type), 'JSONText')
+assert.equal(String(txFields.argsTooLarge.type), 'Boolean!')
 const roots = schema.getQueryType().getFields()
 const pages = {
   blocks: 'Block',

@@ -33,7 +33,9 @@ The first page binds the full revision `(finalized_number, finalized_hash or nul
 
 This is a conservative freshness rule. Even a block with no asset changes can expire the traversal. Use larger pages and fetch them consecutively. A large export that must survive tip changes would need versioned balances or a bounded materialized snapshot. Neither is present in this DDL. A service cache must recheck the current revision before serving any mutable page.
 
-**Publisher prerequisite.** Every change to `assets` or `asset_accounts` must commit with a distinct state revision in the same transaction. The DDL alone cannot guarantee that invariant. Confirm it before enabling these traversals. If it is unavailable, fail closed with `REVISION_UNAVAILABLE` for mutable pagination until a trustworthy revision is provided. `assets.updated_block` alone cannot attest to changes in `asset_accounts`. Use the full state timestamp with UTC and ISO session formatting, preserving microseconds even if the public `Instant` displays only milliseconds.
+**Publisher prerequisite and issuer exception.** The [index owner confirmed](https://github.com/PavelMuntyan/mfcoin-2/issues/10#issuecomment-8203220568) one atomic writer per block, including assets and state. The writer may also populate a missing `assets.issuer` at startup without publishing a new revision. This annotation can therefore differ between requests at the same revision. It has no effect on asset membership, sort order, holdings or filters. The server always rereads the catalogue, point asset and holdings. Each answer sees its own snapshot. A consumer needing an identical issuer observation must read it in that same operation. The schema offers no historical issuer store.
+
+Any other change to holdings or catalogue membership requires a new state revision in the same transaction. The DDL alone cannot enforce this. Operators must preserve this invariant or stop the reader before changing those records. `assets.updated_block` alone cannot attest to changes in `asset_accounts`. The server compares full UTC state timestamps with microseconds even when the public `Instant` displays only milliseconds.
 
 ## Taking a page
 
@@ -48,15 +50,15 @@ Let F be `first`. For a direct ordered seek take L = F. For a combination with a
 
 ## Token format and validation
 
-Use a versioned, authenticated envelope, for example `v1.kid.payload.tag`. The payload is unpadded base64url of a canonical UTF-8 JSON tuple with fixed slots. Use the Node crypto library’s HMAC-SHA-256 over the ASCII version, key identifier and encoded payload separated by dots. Verify the complete fixed-size tag with `timingSafeEqual`. Keep the bounded verification key ring outside the repository. Tokens are opaque to clients and contain only public index data. Authentication provides integrity. It does not conceal the filters.
+The [server](../server/cursor.mjs) uses a versioned, authenticated envelope `v1.kid.payload.tag`. The payload is unpadded base64url of a canonical UTF-8 JSON tuple with fixed slots. Use the Node crypto library’s HMAC-SHA-256 over the ASCII version, key identifier and encoded payload separated by dots. Verify the complete fixed-size tag with `timingSafeEqual`. Keep the bounded verification key ring outside the repository. The fixed-order tuple holds a SHA-256 digest of normalized filters to bound token size. This is an integrity mechanism. Treat the cursor as opaque, with no promise of confidentiality.
 
 | Slot | Purpose |
 | --- | --- |
 | Contract and order version | Prevent reuse under a different traversal rule |
 | Genesis and generation | Prevent crossing a network or rebuilt index |
-| Root name and ordered filter tuple | Exact root, normalized hex account, other equality values, explicit inclusive range ends or null |
+| Root name and digest of the ordered filter tuple | Exact root, normalized hex account, other equality values, explicit inclusive range ends or null |
 | H and revision | Original height for history, full revision for mutable data |
-| Position | Block number, a two-part key, or asset ID. Encode big integers in canonical decimal strings. |
+| Position | Block number, a two-part key, or asset ID. Positive bigint event IDs use canonical decimal strings. Other positions fit the GraphQL Int domain. |
 
 Before database access enforce a 1,024-byte cap per token, four components, bounded known key ID, strict base64url and expected tag length. Authenticate before interpreting payload fields. Reject unknown versions, noncanonical forms, wrong tuple sizes, out-of-domain positions, wrong deployment, and mismatched root or normalized filters. Reject a history position outside the original interval. Ignore alias, selection, `first` and `after` when deriving filter identity. Absence and null have the same meaning. Canonical hex and its matching address have the same meaning. An explicit range end stays bound even when it was initially above H.
 

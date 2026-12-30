@@ -19,9 +19,12 @@ FROM explorer.blocks WHERE hash = $1;
 PREPARE transaction_hash(text, integer, integer) AS
 SELECT t.block_number, t.block_hash, t.extrinsic_index, t.hash, t.signer,
        t.nonce::text AS nonce, t.section, t.method,
-       CASE WHEN $2 IS NOT NULL THEN left(t.args::text, $2) END AS args,
+       CASE WHEN $2 IS NOT NULL AND octet_length(t.args::text) <= $2
+            THEN t.args::text END AS args,
        t.success, left(t.error, $3) AS error,
-       t.fee::text AS fee, t.tip::text AS tip, t.timestamp
+       t.fee::text AS fee, t.tip::text AS tip, t.timestamp,
+       CASE WHEN $2 IS NOT NULL THEN octet_length(t.args::text) > $2
+            ELSE FALSE END AS args_too_large
 FROM explorer.extrinsics AS t WHERE t.hash = $1;
 
 PREPARE asset_one(integer, integer) AS
@@ -58,9 +61,12 @@ ORDER BY asset_id ASC LIMIT $3;
 PREPARE load_tx(integer[], integer[], integer, integer) AS
 SELECT t.block_number, t.block_hash, t.extrinsic_index, t.hash, t.signer,
        t.nonce::text AS nonce, t.section, t.method,
-       CASE WHEN $3 IS NOT NULL THEN left(t.args::text, $3) END AS args,
+       CASE WHEN $3 IS NOT NULL AND octet_length(t.args::text) <= $3
+            THEN t.args::text END AS args,
        t.success, left(t.error, $4) AS error,
-       t.fee::text AS fee, t.tip::text AS tip, t.timestamp
+       t.fee::text AS fee, t.tip::text AS tip, t.timestamp,
+       CASE WHEN $3 IS NOT NULL THEN octet_length(t.args::text) > $3
+            ELSE FALSE END AS args_too_large
 FROM unnest($1, $2) WITH ORDINALITY AS k(b, i, ord)
 JOIN explorer.extrinsics AS t ON (t.block_number, t.extrinsic_index) = (k.b, k.i)
 ORDER BY k.ord;

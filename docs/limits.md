@@ -2,14 +2,14 @@
 
 [Executable worksheet](../checks/cost.mjs) · [Query at the limit](../examples/ceiling.graphql) · [Access matrix](sql.md)
 
-For each operation the design puts a hard limit on selected work, even if the index is empty. Cached responses, directives that skip fields, possible row misses and duplicate field merges never buy extra capacity.
+For each operation the server puts a hard limit on selected work, even if the index is empty. Cached responses, directives that skip fields, possible row misses and duplicate field merges never buy extra capacity.
 
 ## Before checking out a database client
 
-Check in this order. Each refusal identifies the first limit reached. Apply the same path to cache hits.
+The code in [http](../server/http.mjs), [document](../server/document.mjs) and [plan](../server/plan.mjs) enforces these limits. The server reserves the IP slot before reading the body. It checks literal page sizes, depth and field counts during the bounded pre-pass, and checks effective arguments after standard validation. Each refusal identifies the first failing gate. Cache hits take the same path.
 
-1. Accept one uncompressed UTF-8 JSON object in a POST, with `query`, optional `operationName` and optional `variables`. Refuse arrays, duplicate JSON keys, unsupported keys, non-object variables, additional operations and batching. Stream a maximum of 32 KiB of body and 8 KiB of headers even without a content length. Limit raw JSON nesting to 12, query text to 16 KiB and transport body read time to 5 seconds. Give headers 3 seconds.
-2. Apply an IP budget of 60 operations per rolling minute, burst 10 and four in flight. Enforce both local and global concurrency bounds. Use the socket peer unless a configured trusted reverse proxy supplies the client IP. Keep HTTP work off the database queue.
+1. Accept one uncompressed UTF-8 JSON object in a POST, with `query`, optional `operationName` and optional `variables`. Refuse arrays, duplicate JSON keys, unsupported keys, non-object variables, additional operations and batching. Stream a maximum of 32 KiB of body and 8 KiB of headers even without a content length. Limit raw JSON nesting to 12, query text to 16 KiB and transport body read time to 5 seconds. Give headers 3 seconds. Use a single request per TCP connection and at most 128 open connections. Operation names may be omitted or null. Supply variables as an object containing only declared scalar variables.
+2. Apply an IP budget of 60 operations per rolling minute, burst 10 and four in flight. Enforce both local and global concurrency bounds. A token bucket refills at one per second. There are at most 24 active requests and 4,096 peer records per process. Use the socket peer unless a configured trusted reverse proxy supplies the client IP. Keep HTTP work off the database queue.
 3. Lex with a 1,024-token budget and cap lexical delimiter nesting at 24 before recursive parsing. Count GraphQL tokens, excluding comments and text inside string values from delimiter counting. Bound the parse with `maxTokens` too. Allow one query, 16 fragment definitions, 32 variables, 16 aliases and 160 syntax selections. Reject mutations, subscriptions, incremental delivery and executable directives other than standard `@skip` and `@include`.
 4. Check fragment references and cycles across all definitions. Bound spread nesting at 12. Walk reachable selections with a counter and an explicit stack. Stop before expanding a 161st selection, including spreads and inline fragments. Count every use even if a fragment was already visited elsewhere. Avoid building a copied expansion tree. Refuse `__schema` and `__type` anywhere on the public endpoint. Allow `__typename` as a charged leaf. Publish the SDL separately.
 5. Apply standard GraphQL validation, including field merging, type and fragment validity, with a maximum of ten reported errors. Use one operation with matching name if supplied. Coerce variables and defaults, then field arguments. Enforce [domain limits](contract.md), mandatory page sizes, filter and cursor binding, even on conditionally skipped selections. No user-controlled arrays of keys are accepted.
@@ -40,7 +40,7 @@ A root `__typename` costs one. Each point lookup, including `indexStatus`, costs
 - M charges one per `nodes` occurrence, one per `pageInfo` occurrence, all selected PageInfo leaf weights and any `__typename` at page level. A full `pageInfo` costs 7. With one `nodes` container, M = 8.
 - Wnodes sums the leaf weights inside **all** selected `nodes` occurrences. An aliased second selection pays for its own fields again. The standalone F covers per-row bookkeeping, even for a page-info-only request.
 
-Add every root’s price. Arithmetic uses bounded non-negative integers. Check before multiplying and stop once the limit is exceeded. No configuration value, variable or alias can turn an overflow into a discount.
+Add every root’s price. Arithmetic uses bounded non-negative integers. Check before multiplying and stop at the first complete root that puts the running total over the limit. No configuration value, variable or alias can turn an overflow into a discount.
 
 ### Maximum-cost example and boundary cases
 
@@ -51,7 +51,7 @@ These single-root maxima select every row field once and all four PageInfo field
 | Shape | Wnodes | Cost | Largest F | Score | Next size |
 | --- | ---: | --- | ---: | ---: | --- |
 | Blocks | 9 | 29 + 11F | 100 | 1,129 | Page limit |
-| Transactions, direct | 50 | 29 + 52F | 47 | 2,473 | 2,525 |
+| Transactions, direct | 51 | 29 + 53F | 46 | 2,467 | 2,520 |
 | Native events by account | 19 | 30 + 22F | 100 | 2,230 | Page limit |
 | Asset events by account | 43 | 30 + 46F | 53 | 2,468 | 2,514 |
 | Asset events by account, asset and kind | 43 | 542 + 44F | 44 | 2,478 | 2,522 |
@@ -62,13 +62,13 @@ For the other [examples](../examples), the scores are 572 for Exchange, 1,315 fo
 
 ## Work after admission
 
-| Bound | Proposed Stage 2 behavior |
+| Bound | Stage 2 behavior |
 | --- | --- |
-| Processes and pool | Standalone process. One PostgreSQL pool with 8 clients per process, 16 waiters at most, 200 ms acquisition timeout. Limit aggregate connections at deployment. |
-| Database time | Operator sets 500 ms statement timeout, 100 ms lock timeout and 2 s idle-in-transaction timeout on the read role. Use a 2 s overall operation deadline including pool wait. Reduce remaining time per statement. Cancel a query on disconnect or deadline. Roll back or discard a failed client. Never return a client with a live transaction. |
+| Processes and pool | Standalone process. One PostgreSQL pool with up to 8 clients per process, 16 waiters at most, 200 ms acquisition timeout. Limit aggregate connections at deployment. |
+| Database time | The connection sets 500 ms statement timeout, 100 ms lock timeout and 2 s idle-in-transaction timeout on the read role. Use a 2 s overall operation deadline including pool wait. Reduce remaining time per statement. Cancel a query on disconnect or deadline. Roll back or discard a failed client. Never return a client with a live transaction. |
 | SQL count | One state read, then at most a probe and a single bounded payload fetch for each of four roots. Up to nine SELECTs total. Run serially on the same snapshot. |
-| Text and output | 16,384 UTF-8 bytes per JSONText scalar, 1,024 per free-text field including error, 128 for filter labels. Reject oversized selected fields. Cap the serialized response at 1 MiB including escaped JSON and aliases. Check before sending any bytes. A 5 s write timeout protects against slow readers. |
-| Cache | Up to 32 MiB per process, 256 KiB per entry, bounded LRU. Only immutable data keyed by genesis, generation, field set, normalized arguments and frozen upper key. At most 60 s per entry. Read state per request. Never cache failures, mutable pages, unanchored tips or negative lookups. A hit retains its original cost. |
+| Text and output | 16,384 UTF-8 bytes per JSONText scalar, 1,024 per free-text field including error, 128 for filter labels. For an oversized transaction argument document return null and set `argsTooLarge` without failing its siblings. Reject other oversized selected fields. Cap the serialized response at 1 MiB including escaped JSON and aliases. Check before sending any bytes. A 5 s write timeout protects against slow readers. |
+| Cache | Up to 32 MiB per process, 256 KiB per entry, bounded LRU with at most 4,096 entries. Only immutable data keyed by genesis, generation, field set, normalized arguments and frozen upper key. At most 60 s per entry. Read state per request. Never cache failures, mutable pages, unanchored tips or negative lookups. A hit retains its original cost. |
 
 The score controls expected reads and response work. It cannot guarantee a physical tuple-visit count. Empty ranges, stale statistics, TOAST storage or dead tuples can change the plan. The keyset bounds, proposed indexes, timeouts, queue cap and byte cap are independent safeguards.
 

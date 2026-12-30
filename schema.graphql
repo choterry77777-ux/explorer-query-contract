@@ -85,7 +85,10 @@ type Transaction {
   nonce: IntegerString
   section: String!
   method: String!
-  args: JSONText!
+  """Database JSON text through 16,384 UTF-8 bytes. Larger values return null."""
+  args: JSONText
+  """True only when the stored JSON text exceeds the byte limit, even if args was omitted."""
+  argsTooLarge: Boolean!
   success: Boolean!
   error: String
   fee: IntegerString

@@ -1,0 +1,114 @@
+$ node --version
+v22.24.0
+$ npm --version
+10.9.9
+$ postgres --version
+postgres (PostgreSQL) 16.16
+$ npm ci --ignore-scripts --no-audit --no-fund
+
+added 16 packages in 743ms
+$ npm run build
+
+> explorer-query-contract@2.0.0 build
+> node checks/build.mjs
+
+PASS GraphQL.js 17.2.0 | valid SDL, 10 query roots, 6 bounded lists, 6 valid documents
+PASS Build | 29 ESM files checked, API imported, 31 typed SQL statements compiled
+$ npm test
+
+> explorer-query-contract@2.0.0 test
+> node checks/review.mjs && node --test --test-reporter=spec checks/admission.test.mjs checks/transport.test.mjs
+
+PASS GraphQL.js 17.2.0 | valid SDL, 10 query roots, 6 bounded lists, 6 valid documents
+  exchange: 572 / 2500
+  token: 1315 / 2500
+  portfolio: 774 / 2500
+  block: 377 / 2500
+  filtered: 1453 / 2500
+  ceiling: 2500 / 2500
+PASS Cost | 7 full-row certificates, exact boundary, aliases, repeated fragments and directives
+PASS v0 addresses | 6 upstream public vectors, both networks, encode + decode
+PASS Saved REST projections | block and transaction agree, 2 deposits reconcile, MFC20 page empty
+PASS Static rejection | missing page size, missing account, bad scalar selection, unknown field
+✔ Configuration pins two networks, bounded resources, verified remote TLS and explicit key rings (5.455917ms)
+✔ Public vectors round-trip, hex and address normalize to the same account, network and case checked (2.05275ms)
+✔ Strict UTF-8 object envelope, escaped duplicate keys, unknown keys and request limits (1.324ms)
+✔ Runtime pricing exactly reproduces every independent worksheet score (28.822917ms)
+✔ Inputs, including defaults and skipped selections, checked before checkout (8.774333ms)
+✔ Operation limits count aliases, expanded fragments, field depth and every repeated field (2.2405ms)
+✔ Active projections merge fields, execute directives and bound the escaped JSON result (8.319334ms)
+✔ Continuation binding normalizes accounts and supports changes in first and signing-key rotation (5.395625ms)
+✔ Mutable cursors preserve microseconds. The largest event key never becomes a Number (1.677166ms)
+✔ Cache expiration, LRU promotion, byte limits and isolation from caller mutations (2.475208ms)
+✔ Rolling IP budgets include burst, concurrent, normalized peer and trusted proxy boundaries (2.68075ms)
+✔ HTTP method, envelope, media type, byte limits and chunked input (41.406875ms)
+✔ Rejected requests never check out a client, including invalid page limits on skipped roots (28.249375ms)
+✔ Public errors discard database text and partial results, and a later request still works (14.085542ms)
+✔ Four concurrent requests from one peer. Untrusted forwarded headers have no effect (9.653083ms)
+✔ Disconnects abort the in-flight snapshot (2.913791ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 297.57025
+$ npm run test:pg
+
+> explorer-query-contract@2.0.0 test:pg
+> node checks/postgres.mjs && node --test --test-concurrency=1 --test-reporter=spec checks/server.test.mjs checks/fixture.test.mjs
+
+postgres (PostgreSQL) 16.16 | disposable private Unix socket, no TCP
+PASS All 20 history shapes agree with independent fixture keys and hit flags
+PASS Planned 31 parameterized reads on an isolated SELECT-only role
+  Proposed indexes chosen under default costing: 10 / 12
+  Others on this fixture: gql_mfc_to, gql_asset_to
+  Distinct proposed paths with absent-account plans included: 12 / 12
+PASS 12 ordered access paths independently checked (planner preferences changed for these 12 checks only)
+PASS Point lookups, ordered key hydration, nulls, 78 digits, exact JSON text, zero vs absent holdings
+PASS Advance 2047 -> 2048 | self transfer once, no skipped lookahead, history stable, mutable revision changed
+PASS Sparse account + asset + kind | 256 + 44 distinct candidates, one match in the second window
+PASS Transaction args at 16384 bytes, oversized at 16385, sibling rows and JSON null preserved
+PASS Temporary cluster stopped and removed
+✔ Six sequential fixed-origin reads, with a bounded retry in the shared request budget (194.283709ms)
+✔ A rate limit stops the run. Inconsistent networks, calls and event keys never import (3.388833ms)
+✔ A supplied event index wins. Local ordinals avoid it. Imports are atomic and refuse nonempty state (1393.742041ms)
+▶ GraphQL through node-postgres against a disposable PostgreSQL 16 index
+  ✔ A dedicated reader has SELECT and no writes, temporary objects or index ownership (22.051708ms)
+  ✔ Every contract example executes with unchanged price and at most nine reads (64.692667ms)
+  ✔ Status, block zero, hash and height selectors, nullable lookups and canonical output (8.32375ms)
+  ✔ All 20 filter plans agree with independent keys across adjacent pages (125.217666ms)
+  ✔ Self-transfers, nullable token parameters, sparse windows and 78-digit balances (10.262ms)
+  ✔ Boundary flag and selected text limits work through both query paths (31.283208ms)
+  ✔ Snapshot isolation, fresh issuer without a revision, microsecond invalidation and index advance (33.642917ms)
+  ✔ Lock timeout, canceled operation and next acquisition on a healthy snapshot (127.586625ms)
+  ✔ A one-client pool limits queue length and wait duration, then recovers (213.560458ms)
+  ✔ A second genesis fails closed, mainnet uses its own HRP, missing state is explicit (13.506709ms)
+✔ GraphQL through node-postgres against a disposable PostgreSQL 16 index (2583.488167ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4420.840292
+$ npm run verify:empty
+
+> explorer-query-contract@2.0.0 verify:empty
+> node scripts/demo.mjs --verify
+
+Disposable PostgreSQL 16 on a private socket. The server uses only the SELECT role.
+PASS Separate process on loopback, empty database gives indexStatus null
+Temporary cluster stopped and removed.
+$ npm run quickstart -- --verify
+
+> explorer-query-contract@2.0.0 quickstart
+> npm ci --ignore-scripts --no-audit --no-fund && node scripts/demo.mjs --verify
+
+
+added 16 packages in 928ms
+Disposable PostgreSQL 16 on a private socket. The server uses only the SELECT role.
+PASS Separate process on loopback, empty database gives indexStatus null
+Temporary cluster stopped and removed.

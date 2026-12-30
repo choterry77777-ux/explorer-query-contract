@@ -1,7 +1,7 @@
 {
   "name": "explorer-query-contract",
-  "version": "1.0.0",
-  "description": "Stage 1 design and offline checks for an independent, read-only MFChain Explorer API",
+  "version": "2.0.0",
+  "description": "Read-only GraphQL server for the MFChain Explorer PostgreSQL index",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,12 +9,19 @@
     "node": "22.x"
   },
   "scripts": {
-    "build": "node checks/schema.mjs",
-    "test": "node checks/review.mjs",
-    "test:pg": "node checks/postgres.mjs"
+    "build": "node checks/build.mjs",
+    "test": "node checks/review.mjs && node --test --test-reporter=spec checks/admission.test.mjs checks/transport.test.mjs",
+    "test:pg": "node checks/postgres.mjs && node --test --test-concurrency=1 --test-reporter=spec checks/server.test.mjs checks/fixture.test.mjs",
+    "start": "node server/main.mjs",
+    "quickstart": "npm ci --ignore-scripts --no-audit --no-fund && node scripts/demo.mjs",
+    "demo": "node scripts/demo.mjs",
+    "demo:sample": "node scripts/demo.mjs --sample",
+    "verify:empty": "node scripts/demo.mjs --verify",
+    "verify:rest": "node scripts/demo.mjs --verify --sample"
   },
-  "devDependencies": {
+  "dependencies": {
     "bech32": "2.0.0",
-    "graphql": "17.2.0"
+    "graphql": "17.2.0",
+    "pg": "8.23.1"
   }
 }

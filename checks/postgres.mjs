@@ -53,9 +53,7 @@ function sql(command, admin = false) {
 }
 const reads = read('sql/reads.sql') + '\n' + read('sql/history.sql')
 const inspect = (statement) =>
-  sql(
-    'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n' + reads + '\n' + statement + '\nCOMMIT;\n',
-  )
+  sql('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n' + reads + '\n' + statement + '\nCOMMIT;\n')
 const rows = (statement) =>
   inspect(statement)
     .split('\n')
@@ -107,12 +105,12 @@ function plans() {
     read_state: [1],
     block_hash: [h(12)],
     block_number: [12],
-    transaction_hash: [h(100025), 16385, 1025],
+    transaction_hash: [h(100025), 16384, 1025],
     asset_one: [7, 1025],
     list_blocks: [0, 2048, 6],
     list_assets: [-2147483649, 6, 1025],
     list_holdings: [acct, -2147483649, 6],
-    load_tx: ['ARRAY[12,11]', 'ARRAY[1,0]', 16385, 1025],
+    load_tx: ['ARRAY[12,11]', 'ARRAY[1,0]', 16384, 1025],
     load_mfc: ['ARRAY[' + id(99, 1) + ']'],
     load_asset: ['ARRAY[' + id(99, 0) + ']', 16385],
   }
@@ -203,11 +201,11 @@ function sample() {
   assert.equal(block.length, 1)
   assert.deepEqual(rows('EXECUTE block_hash(' + h(12) + ');'), block)
   assert.equal(rows('EXECUTE block_hash(' + h(33000) + ');').length, 0)
-  const tx = rows('EXECUTE transaction_hash(' + h(100025) + ',16385,1025);')[0]
+  const tx = rows('EXECUTE transaction_hash(' + h(100025) + ',16384,1025);')[0]
   assert.equal(tx[1], h(12).slice(1, -1))
   assert.equal(tx[8], '{"exact": 123456789012345678901234567890}')
   assert.equal(tx[11], '9'.repeat(78))
-  const batch = rows('EXECUTE load_tx(ARRAY[12,11],ARRAY[1,0],16385,1025);')
+  const batch = rows('EXECUTE load_tx(ARRAY[12,11],ARRAY[1,0],16384,1025);')
   assert.deepEqual(batch[0], tx)
   assert.equal(batch[1][4], 'NULL')
   assert.equal(batch[1][11], 'NULL')
@@ -292,10 +290,7 @@ function pagination(state) {
       .length,
     257,
   )
-  assert.equal(
-    rows("EXECUTE probe_tx_section_method(0,2048,0,3,'balances','transfer');")[0][0],
-    '2045',
-  )
+  assert.equal(rows("EXECUTE probe_tx_section_method(0,2048,0,3,'balances','transfer');")[0][0], '2045')
   assert.equal(rows("EXECUTE probe_asset_asset_id_kind(0,2048,0,7,9,'deposit');")[0][0], '2044')
   console.log(
     'PASS Advance 2047 -> 2048 | self transfer once, no skipped lookahead, history stable, mutable revision changed',
@@ -319,6 +314,41 @@ function pagination(state) {
   )
   console.log(
     'PASS Sparse account + asset + kind | 256 + 44 distinct candidates, one match in the second window',
+  )
+}
+
+// Exactly 16 KiB survives. The next byte turns only args into null.
+// Quotes count. The strings have far fewer characters than bytes.
+function argumentBoundary() {
+  sql(
+    `
+    UPDATE explorer.extrinsics SET args =
+      CASE block_number
+       WHEN 14 THEN to_jsonb(repeat('é',8191))
+       WHEN 13 THEN to_jsonb(repeat('é',8191) || 'x')
+       ELSE 'null'::jsonb
+      END
+    WHERE block_number BETWEEN 12 AND 14 AND extrinsic_index = 0;
+  `,
+    true,
+  )
+  const [at, over, literal] = rows('EXECUTE load_tx(ARRAY[14,13,12],ARRAY[0,0,0],16384,1025);')
+  assert.equal(Buffer.byteLength(at[8]), 16384)
+  assert.equal(at[8], JSON.stringify('é'.repeat(8191)))
+  assert.equal(at[14], 'f')
+  assert.equal(over[8], 'NULL')
+  assert.equal(over[14], 't')
+  assert.equal(literal[8], 'null')
+  assert.equal(literal[14], 'f')
+  for (const [i, row] of [
+    [14, at],
+    [13, over],
+    [12, literal],
+  ]) {
+    assert.deepEqual(rows('EXECUTE transaction_hash(' + h(100000 + 2 * i) + ',16384,1025);'), [row])
+  }
+  console.log(
+    'PASS Transaction args at 16384 bytes, oversized at 16385, sibling rows and JSON null preserved',
   )
 }
 
@@ -369,6 +399,7 @@ try {
   assert.equal(safety, 'specimen_reader|on|t|f|f|500ms')
   plans()
   pagination(sample())
+  argumentBoundary()
 } finally {
   if (started) run('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop'])
   if (!/^\/tmp\/query-design-[a-zA-Z0-9]{6}$/.test(scratch)) throw Error('unexpected temp path')
